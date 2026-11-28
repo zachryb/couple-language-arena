@@ -543,45 +543,41 @@ function listen() {
   const lang = USERS[currentUser].lang === 'es' ? 'es-MX' : 'en-US';
 
   unlockAudio();
+  speechSynthesis.resume(); // iOS often needs this
 
   if (!availableVoices.length) availableVoices = speechSynthesis.getVoices();
 
-  const u = new SpeechSynthesisUtterance(q.word);
-  u.lang = lang;
-  u.rate = 0.85;
-  u.volume = 1;
-  u.pitch = 1;
-
-  // Prefer a matching voice, but fall back to no voice (system default)
+  // First try with preferred voice
   const preferred = availableVoices.find(v => v.lang === lang) ||
                     availableVoices.find(v => v.lang.startsWith(lang.slice(0, 2)));
-  if (preferred) {
-    u.voice = preferred;
-  }
 
-  speechSynthesis.cancel();
+  const speakWith = (voice, label) => {
+    const u = new SpeechSynthesisUtterance(q.word);
+    u.lang = lang;
+    u.rate = 0.85;
+    u.volume = 1;
+    u.pitch = 1;
+    if (voice) u.voice = voice;
 
-  const voiceName = preferred ? preferred.name : 'system default';
-  u.onstart = () => { feedback.textContent = `🔊 Speaking… (${voiceName})`; };
-  u.onend = () => { feedback.textContent = 'Done! Now try saying it.'; };
-  u.onerror = () => { 
-    feedback.textContent = 'Voice error. Turn off Silent switch, raise volume, then tap Listen again.'; 
+    u.onstart = () => { feedback.textContent = `🔊 Speaking… (${label})`; };
+    u.onend = () => { feedback.textContent = 'Done! Now try saying it.'; };
+    u.onerror = () => { feedback.textContent = 'Voice error. Check Silent switch and volume.'; };
+
+    speechSynthesis.cancel();
+    speechSynthesis.speak(u);
   };
 
-  feedback.textContent = `🔊 Starting… (${voiceName})`;
-  speechSynthesis.speak(u);
+  const label = preferred ? preferred.name : 'default';
+  feedback.textContent = `🔊 Starting… (${label})`;
+  speakWith(preferred, label);
 
-  // Extra iOS retry with no voice assigned
+  // Fallback: if still silent after a moment, try system default with no voice set
   setTimeout(() => {
     if (!speechSynthesis.speaking && !speechSynthesis.pending) {
-      const retry = new SpeechSynthesisUtterance(q.word);
-      retry.lang = lang;
-      retry.rate = 0.85;
-      retry.volume = 1;
-      speechSynthesis.speak(retry);
-      feedback.textContent = '🔊 Retrying with default voice…';
+      feedback.textContent = '🔊 Retrying with system default…';
+      speakWith(null, 'system default');
     }
-  }, 500);
+  }, 600);
 }
 function speakNow() {
   const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
