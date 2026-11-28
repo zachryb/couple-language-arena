@@ -565,9 +565,17 @@ function populateVoiceSelect() {
     const opt = document.createElement('option');
     opt.value = i;
     opt.textContent = v.name + (v.lang ? ' (' + v.lang + ')' : '');
-    if (/iris/i.test(v.name) || /paulina/i.test(v.name)) {
-      opt.selected = true;
-    }
+    // Prefer clearer American voices: Alex > Allison > Ava > Samantha
+    const preferredNames = lang.startsWith('en') 
+      ? ['alex', 'allison', 'ava', 'samantha', 'susan', 'victoria']
+      : ['paulina', 'monica', 'diego'];
+    let selected = false;
+    preferredNames.forEach(name => {
+      if (!selected && new RegExp(name, 'i').test(v.name)) {
+        opt.selected = true;
+        selected = true;
+      }
+    });
     sel.appendChild(opt);
   });
   sel._voices = voices;
@@ -592,8 +600,11 @@ function listen() {
     preferred = sel._voices[sel.selectedIndex];
   }
   if (!preferred) {
-    preferred = availableVoices.find(v => /iris/i.test(v.name) && /en/i.test(v.lang)) ||
-                availableVoices.find(v => /paulina/i.test(v.name) && /es/i.test(v.lang)) ||
+    const isEn = lang.startsWith('en');
+    preferred = availableVoices.find(v => isEn && /alex/i.test(v.name)) ||
+                availableVoices.find(v => isEn && /allison/i.test(v.name)) ||
+                availableVoices.find(v => isEn && /ava/i.test(v.name)) ||
+                availableVoices.find(v => !isEn && /paulina/i.test(v.name)) ||
                 availableVoices.find(v => v.lang === lang);
   }
 
