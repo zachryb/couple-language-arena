@@ -550,11 +550,17 @@ function listen() {
   // Prefer Iris for English, Paulina for Spanish
   let preferred = null;
   if (lang.startsWith('en')) {
-    preferred = availableVoices.find(v => /iris/i.test(v.name) && v.lang.startsWith('en')) ||
-                availableVoices.find(v => v.lang === lang) ||
-                availableVoices.find(v => v.lang.startsWith('en'));
+    preferred = availableVoices.find(v => /iris/i.test(v.name) && /en/i.test(v.lang)) ||
+                availableVoices.find(v => /iris/i.test(v.name));
+    if (!preferred) {
+      // Fallback and show available English voices for debugging
+      const enVoices = availableVoices.filter(v => /en/i.test(v.lang)).map(v => v.name).slice(0, 6).join(', ');
+      feedback.textContent = 'Iris not found. English voices: ' + (enVoices || 'none');
+      preferred = availableVoices.find(v => v.lang === lang) || availableVoices.find(v => v.lang.startsWith('en'));
+    }
   } else {
-    preferred = availableVoices.find(v => /paulina/i.test(v.name) && v.lang.startsWith('es')) ||
+    preferred = availableVoices.find(v => /paulina/i.test(v.name) && /es/i.test(v.lang)) ||
+                availableVoices.find(v => /paulina/i.test(v.name)) ||
                 availableVoices.find(v => v.lang === lang) ||
                 availableVoices.find(v => v.lang.startsWith('es'));
   }
