@@ -515,13 +515,23 @@ function exitQuiz() { goDashboard(); }
 // Pronunciation
 let recognition = null;
 let audioUnlocked = false;
+let availableVoices = [];
+
+// Load voices as early as possible (iOS needs this)
+function initVoices() {
+  availableVoices = speechSynthesis.getVoices();
+  if (availableVoices.length) return;
+  speechSynthesis.addEventListener('voiceschanged', () => {
+    availableVoices = speechSynthesis.getVoices();
+  });
+}
+initVoices();
 
 function unlockAudio() {
   if (audioUnlocked) return;
-  // Tiny silent unlock utterance required by some mobile browsers
   const unlock = new SpeechSynthesisUtterance(' ');
   unlock.volume = 0.01;
-  unlock.rate = 10;
+  unlock.rate = 2;
   speechSynthesis.speak(unlock);
   audioUnlocked = true;
 }
@@ -534,36 +544,43 @@ function listen() {
 
   unlockAudio();
 
+  // Refresh voices just in case
+  if (!availableVoices.length) availableVoices = speechSynthesis.getVoices();
+
   const u = new SpeechSynthesisUtterance(q.word);
   u.lang = lang;
-  u.rate = 0.85;
+  u.rate = 0.9;
   u.volume = 1;
   u.pitch = 1;
 
-  // Try to pick a good voice if already loaded (do not wait)
-  const voices = speechSynthesis.getVoices();
-  const preferred = voices.find(v => v.lang === lang) ||
-                    voices.find(v => v.lang.startsWith(lang.slice(0, 2))) ||
-                    voices.find(v => lang.startsWith('es') && v.lang.startsWith('es')) ||
-                    voices.find(v => lang.startsWith('en') && v.lang.startsWith('en'));
-  if (preferred) u.voice = preferred;
+  // Prefer a matching voice
+  const preferred = availableVoices.find(v => v.lang === lang) ||
+                    availableVoices.find(v => v.lang.startsWith(lang.slice(0, 2))) ||
+                    availableVoices.find(v => v.lang.includes('es') && lang.startsWith('es')) ||
+                    availableVoices.find(v => v.lang.includes('en') && lang.startsWith('en'));
+  if (preferred) {
+    u.voice = preferred;
+  }
 
-  // Force clear any previous speech
+  // Clear queue
   speechSynthesis.cancel();
 
   u.onstart = () => { feedback.textContent = '🔊 Speaking…'; };
-  u.onend = () => { feedback.textContent = 'Done. Now try saying it!'; };
-  u.onerror = () => { feedback.textContent = 'Voice failed. Check volume / Silent switch, then tap Listen again.'; };
+  u.onend = () => { feedback.textContent = 'Done! Now try saying it.'; };
+  u.onerror = (e) => { 
+    feedback.textContent = 'Voice failed. Make sure Silent switch is off and volume is up, then tap Listen again.'; 
+  };
 
   feedback.textContent = '🔊 Starting…';
   speechSynthesis.speak(u);
 
-  // If still not speaking after a moment, try once more (iOS quirk)
+  // iOS sometimes ignores the first speak — retry once
   setTimeout(() => {
     if (!speechSynthesis.speaking && !speechSynthesis.pending) {
       speechSynthesis.speak(u);
+      feedback.textContent = '🔊 Retrying…';
     }
-  }, 300);
+  }, 400);
 }
 function speakNow() {
   const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
