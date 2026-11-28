@@ -544,43 +544,44 @@ function listen() {
 
   unlockAudio();
 
-  // Refresh voices just in case
   if (!availableVoices.length) availableVoices = speechSynthesis.getVoices();
 
   const u = new SpeechSynthesisUtterance(q.word);
   u.lang = lang;
-  u.rate = 0.9;
+  u.rate = 0.85;
   u.volume = 1;
   u.pitch = 1;
 
-  // Prefer a matching voice
+  // Prefer a matching voice, but fall back to no voice (system default)
   const preferred = availableVoices.find(v => v.lang === lang) ||
-                    availableVoices.find(v => v.lang.startsWith(lang.slice(0, 2))) ||
-                    availableVoices.find(v => v.lang.includes('es') && lang.startsWith('es')) ||
-                    availableVoices.find(v => v.lang.includes('en') && lang.startsWith('en'));
+                    availableVoices.find(v => v.lang.startsWith(lang.slice(0, 2)));
   if (preferred) {
     u.voice = preferred;
   }
 
-  // Clear queue
   speechSynthesis.cancel();
 
-  u.onstart = () => { feedback.textContent = '🔊 Speaking…'; };
+  const voiceName = preferred ? preferred.name : 'system default';
+  u.onstart = () => { feedback.textContent = `🔊 Speaking… (${voiceName})`; };
   u.onend = () => { feedback.textContent = 'Done! Now try saying it.'; };
-  u.onerror = (e) => { 
-    feedback.textContent = 'Voice failed. Make sure Silent switch is off and volume is up, then tap Listen again.'; 
+  u.onerror = () => { 
+    feedback.textContent = 'Voice error. Turn off Silent switch, raise volume, then tap Listen again.'; 
   };
 
-  feedback.textContent = '🔊 Starting…';
+  feedback.textContent = `🔊 Starting… (${voiceName})`;
   speechSynthesis.speak(u);
 
-  // iOS sometimes ignores the first speak — retry once
+  // Extra iOS retry with no voice assigned
   setTimeout(() => {
     if (!speechSynthesis.speaking && !speechSynthesis.pending) {
-      speechSynthesis.speak(u);
-      feedback.textContent = '🔊 Retrying…';
+      const retry = new SpeechSynthesisUtterance(q.word);
+      retry.lang = lang;
+      retry.rate = 0.85;
+      retry.volume = 1;
+      speechSynthesis.speak(retry);
+      feedback.textContent = '🔊 Retrying with default voice…';
     }
-  }, 400);
+  }, 500);
 }
 function speakNow() {
   const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
