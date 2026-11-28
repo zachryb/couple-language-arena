@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Couple Language Arena 🇲🇽🇺🇸</title>
+<style>
+:root {
+  --es: #006847;
+  --es2: #ce1126;
+  --en: #1d4ed8;
+  --en2: #0ea5e9;
+  --bg: #0f172a;
+  --card: #1e293b;
+  --text: #f1f5f9;
+  --muted: #94a3b8;
+  --success: #22c55e;
+  --warn: #f59e0b;
+  --danger: #ef4444;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background: linear-gradient(180deg, #0f172a 0%, #1e1b4b 100%);
+  color: var(--text); min-height: 100vh; padding: 12px;
+}
+h1, h2, h3 { margin: 0 0 12px; }
+button, .btn {
+  background: #334155; color: white; border: none; border-radius: 12px;
+  padding: 14px 18px; font-size: 16px; font-weight: 600; cursor: pointer;
+  width: 100%; margin: 6px 0; transition: transform 0.1s, background 0.2s;
+}
+button:active, .btn:active { transform: scale(0.98); }
+button.primary { background: linear-gradient(135deg, var(--es), #059669); }
+button.en { background: linear-gradient(135deg, var(--en), var(--en2)); }
+button.success { background: var(--success); }
+button.warn { background: var(--warn); color: #1e293b; }
+.card {
+  background: var(--card); border-radius: 16px; padding: 16px; margin-bottom: 16px;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+}
+.row { display: flex; gap: 12px; }
+.row > * { flex: 1; }
+.stat { text-align: center; }
+.stat .num { font-size: 28px; font-weight: 800; }
+.stat .label { font-size: 12px; color: var(--muted); text-transform: uppercase; }
+.progress { height: 8px; background: #334155; border-radius: 4px; overflow: hidden; margin: 8px 0; }
+.progress-bar { height: 100%; background: var(--success); width: 0%; transition: width 0.3s; }
+.options button { text-align: left; background: #334155; }
+.options button.correct { background: var(--success); }
+.options button.wrong { background: var(--danger); }
+.hidden { display: none !important; }
+.header { text-align: center; padding: 20px 0 10px; }
+.badge { display: inline-block; background: #334155; padding: 4px 10px; border-radius: 20px; font-size: 12px; margin: 4px; }
+.streak { color: #fbbf24; font-weight: bold; }
+.leader { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #334155; }
+input[type=text] { width: 100%; padding: 12px; border-radius: 10px; border: none; background: #334155; color: white; font-size: 16px; margin: 6px 0; }
+.pronounce { font-size: 32px; text-align: center; margin: 20px 0; padding: 20px; background: #0f172a; border-radius: 12px; }
+.feedback { text-align: center; font-size: 18px; min-height: 40px; margin: 10px 0; }
+.small { font-size: 13px; color: var(--muted); }
+.mode-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+@media (max-width: 400px) { .mode-grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="header">
+    <h1>🔥 Couple Language Arena</h1>
+    <p class="small">Spanish (Norteño) 🇲🇽 vs English (US Informal) 🇺🇸</p>
+  </div>
+
+  <!-- User Select -->
+  <div id="select-screen" class="card">
+    <h2>Who's practicing? 👀</h2>
+    <button class="primary" onclick="selectUser('zach')">🇲🇽 Zach — Learn Spanish (North Mexico)</button>
+    <button class="en" onclick="selectUser('diana')">🇺🇸 Diana — Learn English (American Informal)</button>
+    <div style="margin-top:20px" class="small">Scores & streaks are saved on this device. Switch anytime. 📲</div>
+  </div>
+
+  <!-- Dashboard -->
+  <div id="dashboard" class="hidden">
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h2 id="user-title">Dashboard</h2>
+        <button onclick="goSelect()" style="width:auto; padding:8px 14px; font-size:14px;">🔄 Switch</button>
+      </div>
+      <div class="row" style="margin:16px 0;">
+        <div class="stat"><div class="num streak" id="streak-num">0</div><div class="label">Streak 🔥</div></div>
+        <div class="stat"><div class="num" id="points-num">0</div><div class="label">Points ⭐</div></div>
+        <div class="stat"><div class="num" id="daily-num">0</div><div class="label">Today 📅</div></div>
+      </div>
+      <div class="row">
+        <div class="stat"><div class="num" id="weekly-num">0</div><div class="label">This Week 📆</div></div>
+        <div class="stat"><div class="num" id="best-num">0</div><div class="label">Best Streak 🏆</div></div>
+        <div class="stat"><div class="num" id="acc-num">0%</div><div class="label">Accuracy 🎯</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>⚔️ Compete</h3>
+      <div id="leaderboard"></div>
+      <button class="primary" onclick="startChallenge('daily')">📅 Daily Challenge (10 questions)</button>
+      <button class="en" onclick="startChallenge('weekly')">📆 Weekly Challenge (15 questions)</button>
+    </div>
+
+    <div class="card">
+      <h3>Practice Modes</h3>
+      <div class="mode-grid">
+        <button onclick="startPractice('slang')">🗣️ Slang & Vocab</button>
+        <button onclick="startPractice('tenses')">⏱️ Tenses</button>
+        <button onclick="startPractice('pronounce')">🎤 Pronunciation</button>
+        <button onclick="startPractice('mixed')">🎲 Mixed</button>
+      </div>
+    </div>
+
+    <div class="card small">
+      <strong>Focus:</strong> Intermediate+ informal vocabulary, everyday slang (northern Mexican / American), verb tenses in casual conversation, and pronunciation.
+    </div>
+  </div>
+
+  <!-- Quiz Screen -->
+  <div id="quiz-screen" class="hidden card">
+    <div style="display:flex; justify-content:space-between;">
+      <span id="quiz-progress">1 / 10</span>
+      <span id="quiz-score">Score: 0</span>
+    </div>
+    <div class="progress"><div class="progress-bar" id="quiz-bar"></div></div>
+    <h3 id="question-text" style="font-size:20px; min-height:60px;"></h3>
+    <div id="options" class="options"></div>
+    <div id="pronounce-area" class="hidden">
+      <div class="pronounce" id="pronounce-word"></div>
+      <button onclick="listen()">🔊 Listen</button>
+      <button onclick="speakNow()">🎤 Speak Now</button>
+      <button onclick="stillDontKnow()" style="background:#64748b;">🤷 I still don't know</button>
+      <div class="feedback" id="speak-feedback"></div>
+      <input type="text" id="type-fallback" placeholder="Or type it here if mic doesn't work" onchange="checkTyped()">
+    </div>
+    <div class="feedback" id="feedback"></div>
+    <button id="next-btn" class="success hidden" onclick="nextQuestion()">Next → ✨</button>
+    <button onclick="exitQuiz()" style="background:#475569;">🚪 Exit</button>
+  </div>
+
+  <!-- Results -->
+  <div id="results-screen" class="hidden card">
+    <h2>🎉 Challenge Complete!</h2>
+    <div class="stat" style="margin:20px 0;">
+      <div class="num" id="final-score">0</div>
+      <div class="label">Points Earned</div>
+    </div>
+    <p id="results-msg"></p>
+    <button class="primary" onclick="goDashboard()">🏠 Back to Dashboard</button>
+  </div>
+</div>
+
+<script>
+const USERS = {
+  zach: { id: 'zach', name: 'Zach', lang: 'es', flag: '🇲🇽', learning: 'Spanish (North Mexico informal)' },
+  diana: { id: 'diana', name: 'Diana', lang: 'en', flag: '🇺🇸', learning: 'English (American informal)' }
+};
+
+let currentUser = null;
+let userData = {};
+let quiz = null;
+
+// Content databases
+const CONTENT = {
+  es: {
+    slang: [
+      { q: 'What does "güey / wey" mean in casual northern Mexican Spanish?', options: ['Dude / guy (friends only)', 'Money', 'Truck', 'Cool'], a: 0, exp: 'Very common between friends. Avoid with elders or strangers.' },
+      { q: 'What is "qué onda"?', options: ["What's up?", 'No way', 'Right now', 'My bad'], a: 0, exp: 'The classic informal greeting.' },
+      { q: 'What does "chido / chida" mean?', options: ['Cool / awesome', 'Stingy', 'Kid', 'Beer'], a: 0, exp: 'Positive reaction to something you like.' },
+      { q: 'What is "neta"?', options: ['For real / the truth', 'Sandwich', 'Pickup truck', 'Party'], a: 0, exp: '¿Neta? = Seriously? / La neta = honestly.' },
+      { q: 'What does "órale" express?', options: ['Wow / okay / let’s go', 'Watch out', 'No', 'Hangover'], a: 0, exp: 'Very flexible depending on tone.' },
+      { q: 'What is "ahorita"?', options: ['Right now… or later / eventually', 'Always', 'Never', 'Yesterday'], a: 0, exp: 'Famously flexible timing in Mexican Spanish.' },
+      { q: 'What does "chamba" mean?', options: ['Job / work', 'Money', 'Friend', 'Party'], a: 0, exp: 'Chambear = to work.' },
+      { q: 'What is "lana"?', options: ['Money / cash', 'Beer', 'Truck', 'Lunch'], a: 0, exp: 'No tengo lana = I don’t have money.' },
+      { q: 'What does "morro / morra" mean (northern Mexico)?', options: ['Kid / young guy or girl', 'Cool', 'Stingy', 'Dude'], a: 0, exp: 'Common in the north for young people.' },
+      { q: 'What is a "troca"?', options: ['Pickup truck', 'Sandwich', 'Friend', 'Party'], a: 0, exp: 'Northern / border Spanish for truck (from English).' },
+      { q: 'What is "lonche"?', options: ['Lunch or sandwich', 'Beer', 'Money', 'Cool'], a: 0, exp: 'Especially in northern & western Mexico.' },
+      { q: 'What does "bato / vato" mean?', options: ['Dude / guy (norteño)', 'Beer', 'Kid', 'Money'], a: 0, exp: 'Northern Mexican and Chicano slang for guy.' },
+      { q: 'What is "no manches"?', options: ['No way! / Come on!', 'Let’s go', 'For real', 'Watch out'], a: 0, exp: 'Polite version of stronger expressions. Safe with friends.' },
+      { q: 'What does "simón" mean?', options: ['Yeah / yes (slang)', 'No', 'Maybe', 'Later'], a: 0, exp: 'Informal yes. "Nel" is no.' },
+      { q: 'What is "ándale"?', options: ['Come on / yes exactly / hurry up', 'Watch out', 'No way', 'Money'], a: 0, exp: 'Encouragement or agreement.' },
+      { q: 'What does "padre / padrísimo" mean?', options: ['Cool / awesome', 'Father (literal only)', 'Stingy', 'Hangover'], a: 0, exp: '¡Qué padre! = How cool!' },
+      { q: 'What is "cuate"?', options: ['Buddy / pal', 'Truck', 'Beer', 'Kid'], a: 0, exp: 'Close friend.' },
+      { q: 'What does "carnal" mean?', options: ['Close friend / bro', 'Enemy', 'Boss', 'Stranger'], a: 0, exp: 'Almost like brother.' },
+      { q: 'What is "aguas"?', options: ['Watch out!', 'Water (only)', 'Money', 'Cool'], a: 0, exp: 'Aguas con eso = Be careful with that.' },
+      { q: 'What does "chale" express?', options: ['No way / dang / what a shame', 'Yes', 'Cool', 'Money'], a: 0, exp: 'Mild disappointment or disbelief.' }
+    ],
+    tenses: [
+      { q: 'Complete informally: Ayer ___ (yo, hablar) con mi cuate.', options: ['hablé', 'hablo', 'hablaba', 'hablaré'], a: 0, exp: 'Pretérito for completed past action.' },
+      { q: 'Complete: Cuando era morro, siempre ___ (jugar) en la calle.', options: ['jugaba', 'jugué', 'juego', 'jugaré'], a: 0, exp: 'Imperfecto for habitual past.' },
+      { q: 'Complete: Mañana ___ (ir) por lonche.', options: ['voy a ir', 'fui', 'iba', 'iré'], a: 0, exp: 'Near future with "ir a".' },
+      { q: 'Complete: Si tuviera lana, ___ (comprar) una troca nueva.', options: ['compraría', 'compré', 'compro', 'compraré'], a: 0, exp: 'Conditional for hypothetical.' },
+      { q: 'Complete: Quiero que tú ___ (venir) a la pachanga.', options: ['vengas', 'vienes', 'viniste', 'vendrás'], a: 0, exp: 'Present subjunctive after "quiero que".' },
+      { q: 'Complete: ¿Ya ___ (tú, comer) el lonche?', options: ['comiste', 'comes', 'comías', 'comerás'], a: 0, exp: 'Pretérito for finished action.' },
+      { q: 'Complete: Estaba chambeando cuando me ___ (llamar) mi jefa.', options: ['llamó', 'llama', 'llamaba', 'llamará'], a: 0, exp: 'Pretérito interrupting imperfect/continuous.' },
+      { q: 'Complete: Ojalá que ___ (tener) tiempo este fin.', options: ['tenga', 'tengo', 'tuve', 'tendré'], a: 0, exp: 'Subjunctive after "ojalá".' },
+      { q: 'Complete: Hemos ___ (hacer) muchos planes este año.', options: ['hecho', 'hacido', 'hacer', 'hacía'], a: 0, exp: 'Present perfect: hemos + participle.' },
+      { q: 'Complete: Si ___ (tú, poder), échale ganas.', options: ['puedes', 'pudiste', 'podrás', 'podías'], a: 0, exp: 'Present for general ability.' }
+    ],
+    pronounce: [
+      { word: 'qué onda', tip: 'What’s up' },
+      { word: 'güey', tip: 'Dude' },
+      { word: 'chido', tip: 'Cool' },
+      { word: 'neta', tip: 'For real' },
+      { word: 'órale', tip: 'Wow / let’s go' },
+      { word: 'ahorita', tip: 'In a bit' },
+      { word: 'troca', tip: 'Pickup truck' },
+      { word: 'lonche', tip: 'Lunch / sandwich' },
+      { word: 'no manches', tip: 'No way' },
+      { word: 'simón', tip: 'Yeah' },
+      { word: 'ándale', tip: 'Come on' },
+      { word: 'morro', tip: 'Kid (north)' },
+      { word: 'bato', tip: 'Dude (norteño)' },
+      { word: 'cuate', tip: 'Buddy' },
+      { word: 'carnal', tip: 'Bro' }
+    ]
+  },
+  en: {
+    slang: [
+      { q: 'What does "lowkey" mean?', options: ['Slightly / secretly / honestly', 'Very loudly', 'Never', 'Money'], a: 0, exp: 'I’m lowkey excited = a bit excited, not showing it much.' },
+      { q: 'What is "no cap"?', options: ['No lie / for real', 'A hat', 'Stop talking', 'Maybe'], a: 0, exp: 'That was fire, no cap.' },
+      { q: 'What does "lit" mean?', options: ['Exciting / awesome / fun', 'Tired', 'Angry', 'Broke'], a: 0, exp: 'The party was lit.' },
+      { q: 'What is "salty"?', options: ['Bitter / upset / annoyed', 'Happy', 'Hungry', 'Cool'], a: 0, exp: 'He’s still salty about losing.' },
+      { q: 'What does "ghost" someone mean?', options: ['Suddenly stop replying / disappear', 'Scare them', 'Call them', 'Meet them'], a: 0, exp: 'She ghosted me after the date.' },
+      { q: 'What is a "flex"?', options: ['To show off', 'To exercise', 'To leave', 'To agree'], a: 0, exp: 'Stop flexing your new car.' },
+      { q: 'What does "vibe" mean?', options: ['Feeling / atmosphere', 'Vibration only', 'Problem', 'Money'], a: 0, exp: 'This place has a chill vibe.' },
+      { q: 'What is "bet"?', options: ['Okay / sounds good / agreed', 'No', 'Maybe later', 'Watch out'], a: 0, exp: 'Meet at 8? Bet.' },
+      { q: 'What does "extra" mean?', options: ['Overly dramatic / too much', 'Additional money', 'Basic', 'Quiet'], a: 0, exp: 'You’re being extra today.' },
+      { q: 'What is "sus"?', options: ['Suspicious / shady', 'Super', 'Sure', 'Sleepy'], a: 0, exp: 'That text looks sus.' },
+      { q: 'What does "fire" mean (slang)?', options: ['Amazing / excellent', 'Dangerous', 'Hot temperature only', 'Angry'], a: 0, exp: 'This pizza is fire.' },
+      { q: 'What is the "GOAT"?', options: ['Greatest Of All Time', 'An animal', 'A car', 'A mistake'], a: 0, exp: 'She’s the GOAT of tennis.' },
+      { q: 'What does "slay" mean?', options: ['To do something exceptionally well', 'To kill', 'To leave', 'To complain'], a: 0, exp: 'You slayed that presentation!' },
+      { q: 'What is "my bad"?', options: ['My mistake / sorry', 'My bag', 'My friend', 'My idea'], a: 0, exp: 'My bad, I forgot.' },
+      { q: 'What does "hang out" mean?', options: ['Spend time casually together', 'Hang clothes', 'Leave quickly', 'Argue'], a: 0, exp: 'Wanna hang out this weekend?' },
+      { q: 'What is "for real"?', options: ['Seriously / genuinely', 'Fake', 'Later', 'Maybe'], a: 0, exp: 'For real, that was awesome.' },
+      { q: 'What does "hit me up" mean?', options: ['Contact me later', 'Hit me', 'Ignore me', 'Pay me'], a: 0, exp: 'Hit me up if you want to study.' },
+      { q: 'What is "no biggie"?', options: ['No big deal / it’s fine', 'Very important', 'A big problem', 'Never'], a: 0, exp: 'Sorry I’m late. No biggie.' },
+      { q: 'What does "spill the tea" mean?', options: ['Share the gossip', 'Pour drinks', 'Leave', 'Agree'], a: 0, exp: 'Spill the tea — what happened?' },
+      { q: 'What is "bougie"?', options: ['Fancy / high-class (sometimes mocking)', 'Broken', 'Basic', 'Hungry'], a: 0, exp: 'That restaurant is too bougie for me.' }
+    ],
+    tenses: [
+      { q: 'Complete casually: I ___ (go) to the party last night.', options: ['went', 'go', 'gone', 'going'], a: 0, exp: 'Past simple for completed action.' },
+      { q: 'Complete: She ___ (live) in Nebraska for three years.', options: ['has lived', 'lived', 'lives', 'is living'], a: 0, exp: 'Present perfect for duration up to now.' },
+      { q: 'Complete: We ___ (watch) a movie when the power went out.', options: ['were watching', 'watched', 'watch', 'have watched'], a: 0, exp: 'Past continuous interrupted by past simple.' },
+      { q: 'Complete: If I ___ (have) more time, I’d hang out more.', options: ['had', 'have', 'has', 'will have'], a: 0, exp: 'Second conditional (hypothetical).' },
+      { q: 'Complete: I’m gonna ___ (call) you later, no cap.', options: ['call', 'called', 'calling', 'calls'], a: 0, exp: 'Going to + base verb for future plans.' },
+      { q: 'Complete: Have you ever ___ (try) that new taco place?', options: ['tried', 'try', 'tries', 'trying'], a: 0, exp: 'Present perfect experience.' },
+      { q: 'Complete: By next month she ___ (finish) the course.', options: ['will have finished', 'finished', 'finishes', 'is finishing'], a: 0, exp: 'Future perfect.' },
+      { q: 'Complete: He was salty because his team ___ (lose).', options: ['lost', 'loses', 'has lost', 'losing'], a: 0, exp: 'Past simple reason.' },
+      { q: 'Complete: If you hit me up, I ___ (be) free.', options: ['will be', 'am', 'was', 'been'], a: 0, exp: 'First conditional.' },
+      { q: 'Complete: We ___ (chill) at home last weekend.', options: ['chilled', 'chill', 'have chilled', 'are chilling'], a: 0, exp: 'Past simple for past activity.' }
+    ],
+    pronounce: [
+      { word: 'lowkey', tip: 'Slightly / secretly' },
+      { word: 'no cap', tip: 'No lie' },
+      { word: 'lit', tip: 'Awesome / fun' },
+      { word: 'salty', tip: 'Annoyed' },
+      { word: 'ghosted', tip: 'Disappeared on someone' },
+      { word: 'flex', tip: 'Show off' },
+      { word: 'vibe', tip: 'Atmosphere' },
+      { word: 'bet', tip: 'Okay / agreed' },
+      { word: 'extra', tip: 'Overly dramatic' },
+      { word: 'sus', tip: 'Suspicious' },
+      { word: 'fire', tip: 'Amazing' },
+      { word: 'slay', tip: 'Do exceptionally well' },
+      { word: 'my bad', tip: 'My mistake' },
+      { word: 'hang out', tip: 'Spend time together' },
+      { word: 'for real', tip: 'Seriously' }
+    ]
+  }
+};
+
+// Storage
+function loadData() {
+  const raw = localStorage.getItem('coupleArena');
+  if (raw) userData = JSON.parse(raw);
+  else userData = {};
+  for (const id in USERS) {
+    if (!userData[id]) {
+      userData[id] = {
+        points: 0, streak: 0, bestStreak: 0, lastDate: null,
+        dailyPoints: 0, dailyDate: null,
+        weeklyPoints: 0, weeklyKey: null,
+        correct: 0, total: 0
+      };
+    }
+  }
+  checkResets();
+  saveData();
+}
+function saveData() {
+  localStorage.setItem('coupleArena', JSON.stringify(userData));
+}
+function todayStr() { return new Date().toISOString().slice(0,10); }
+function weekKey() {
+  const d = new Date();
+  d.setHours(0,0,0,0);
+  d.setDate(d.getDate() + 3 - (d.getDay() + 6) % 7);
+  const week1 = new Date(d.getFullYear(),0,4);
+  return d.getFullYear() + '-W' + Math.ceil((((d - week1) / 86400000) + 1) / 7);
+}
+function checkResets() {
+  const today = todayStr();
+  const week = weekKey();
+  for (const id in userData) {
+    const u = userData[id];
+    if (u.dailyDate !== today) { u.dailyPoints = 0; u.dailyDate = today; }
+    if (u.weeklyKey !== week) { u.weeklyPoints = 0; u.weeklyKey = week; }
+    // Streak logic handled on activity
+  }
+}
+function updateStreak() {
+  const today = todayStr();
+  const u = userData[currentUser];
+  if (u.lastDate === today) return;
+  const yesterday = new Date();
+  yesterday.setDate(yesterday.getDate() - 1);
+  const yStr = yesterday.toISOString().slice(0,10);
+  if (u.lastDate === yStr) u.streak++;
+  else u.streak = 1;
+  if (u.streak > u.bestStreak) u.bestStreak = u.streak;
+  u.lastDate = today;
+  saveData();
+}
+function addPoints(pts, correct=true) {
+  const u = userData[currentUser];
+  u.points += pts;
+  u.dailyPoints += pts;
+  u.weeklyPoints += pts;
+  u.total++;
+  if (correct) u.correct++;
+  updateStreak();
+  saveData();
+}
+
+// UI helpers
+function show(id) {
+  ['select-screen','dashboard','quiz-screen','results-screen'].forEach(s => {
+    document.getElementById(s).classList.toggle('hidden', s !== id);
+  });
+}
+function selectUser(id) {
+  currentUser = id;
+  loadData();
+  renderDashboard();
+  show('dashboard');
+}
+function goSelect() { show('select-screen'); }
+function goDashboard() { renderDashboard(); show('dashboard'); }
+function renderDashboard() {
+  const u = USERS[currentUser];
+  const d = userData[currentUser];
+  document.getElementById('user-title').textContent = `${u.flag} ${u.name}`;
+  document.getElementById('streak-num').textContent = d.streak;
+  document.getElementById('points-num').textContent = d.points;
+  document.getElementById('daily-num').textContent = d.dailyPoints;
+  document.getElementById('weekly-num').textContent = d.weeklyPoints;
+  document.getElementById('best-num').textContent = d.bestStreak;
+  const acc = d.total ? Math.round(d.correct / d.total * 100) : 0;
+  document.getElementById('acc-num').textContent = acc + '%';
+  renderLeaderboard();
+}
+function renderLeaderboard() {
+  const el = document.getElementById('leaderboard');
+  const d1 = userData.zach || {}, d2 = userData.diana || {};
+  const today = todayStr();
+  const daysSince = (date) => {
+    if (!date) return 999;
+    const diff = (new Date(today) - new Date(date)) / 86400000;
+    return Math.floor(diff);
+  };
+  const zDays = daysSince(d1.lastDate);
+  const dDays = daysSince(d2.lastDate);
+  const dailyWinner = (d1.dailyPoints || 0) >= (d2.dailyPoints || 0) ? 'Zach' : 'Diana';
+  const weeklyWinner = (d1.weeklyPoints || 0) >= (d2.weeklyPoints || 0) ? 'Zach' : 'Diana';
+
+  let nudge = '';
+  if (zDays >= 2 && dDays < 2) {
+    nudge = `<div style="margin-top:10px; padding:10px; background:#7f1d1d; border-radius:8px;">
+      Zach is falling behind (${zDays === 999 ? 'never practiced' : zDays + ' days'}). 
+      <button onclick="copyNudge('zach')" style="width:auto; padding:6px 12px; margin:4px 0; background:#f59e0b; color:#1e293b;">📋 Copy nudge for Zach 😂</button>
+    </div>`;
+  } else if (dDays >= 2 && zDays < 2) {
+    nudge = `<div style="margin-top:10px; padding:10px; background:#7f1d1d; border-radius:8px;">
+      Diana is falling behind (${dDays === 999 ? 'never practiced' : dDays + ' days'}). 
+      <button onclick="copyNudge('diana')" style="width:auto; padding:6px 12px; margin:4px 0; background:#f59e0b; color:#1e293b;">📋 Copy nudge for Diana 😂</button>
+    </div>`;
+  } else if (zDays >= 2 && dDays >= 2) {
+    nudge = `<div style="margin-top:10px; padding:10px; background:#7f1d1d; border-radius:8px;">Both of you are behind! 😅 Time to practice. 🔥</div>`;
+  }
+
+  el.innerHTML = `
+    <div class="leader"><span>Zach 🇲🇽</span><span>${d1.dailyPoints||0} today / ${d1.weeklyPoints||0} week / ${d1.streak||0}🔥 <span class="small">(${zDays===999?'never':zDays===0?'today':zDays+'d ago'})</span></span></div>
+    <div class="leader"><span>Diana 🇺🇸</span><span>${d2.dailyPoints||0} today / ${d2.weeklyPoints||0} week / ${d2.streak||0}🔥 <span class="small">(${dDays===999?'never':dDays===0?'today':dDays+'d ago'})</span></span></div>
+    <div class="small" style="margin-top:8px;">Daily leader: <strong>${dailyWinner}</strong> · Weekly leader: <strong>${weeklyWinner}</strong></div>
+    ${nudge}
+  `;
+}
+function copyNudge(who) {
+  const name = who === 'zach' ? 'Zach' : 'Diana';
+  const other = who === 'zach' ? 'Diana' : 'Zach';
+  const messages = who === 'zach' ? [
+    `Hey Zach! 🇲🇽 Your Spanish is getting dusty. Diana has been practicing while you’ve been out here speaking only English like a tourist 🧳. ¡Échale ganas, güey! 💪 Open the app and do today’s challenge before she starts correcting you at dinner 🍽️.`,
+    `Zach, the streak is crying 😢🔥. Diana is out here leveling up her English while your “qué onda” is turning into “qué… uh…”. Get in the arena! 🏆 Your future bilingual self will thank you (and so will Diana) ❤️.`,
+    `Reminder from the Language Police 👮: Zach has gone quiet 🤫. Diana is one daily challenge away from declaring herself the household language champion 👑. Don’t let her win that easily. ¡Órale! 🚀`
+  ] : [
+    `Diana! 🇺🇸 Zach is out here practicing Spanish like it’s his job 💼 and you’re still saying “gonna” like a beginner 😅. Time to jump back in the arena! 🏆 Your intermediate English is waiting to become advanced. You got this! 💪`,
+    `Hey Diana, the weekly leaderboard is missing you 👀. Zach is stacking points ⭐ while you’re letting the streak go cold 🥶. Open the app, do one challenge, and remind him who the real language boss is 👑. ¡Ándale!`,
+    `Diana, your English is lowkey (okay, highkey) falling behind 📉. Zach just finished another round and is probably feeling very confident right now 😎. Go ruin that confidence! Practice time! 🎤🔥`
+  ];
+  const msg = messages[Math.floor(Math.random() * messages.length)];
+  navigator.clipboard.writeText(msg).then(() => {
+    alert('Funny nudge copied! Paste it into a text to ' + name);
+  }).catch(() => {
+    prompt('Copy this nudge message:', msg);
+  });
+}
+
+// Quiz engine
+function startChallenge(type) {
+  const lang = USERS[currentUser].lang;
+  const pool = [...CONTENT[lang].slang, ...CONTENT[lang].tenses];
+  const count = type === 'daily' ? 10 : 15;
+  const questions = shuffle(pool).slice(0, count).map(q => ({...q, mode: 'mcq'}));
+  startQuiz(questions, type);
+}
+function startPractice(mode) {
+  const lang = USERS[currentUser].lang;
+  let questions = [];
+  if (mode === 'slang') questions = shuffle(CONTENT[lang].slang).slice(0, 8).map(q => ({...q, mode: 'mcq'}));
+  else if (mode === 'tenses') questions = shuffle(CONTENT[lang].tenses).slice(0, 8).map(q => ({...q, mode: 'mcq'}));
+  else if (mode === 'pronounce') {
+    questions = shuffle(CONTENT[lang].pronounce).slice(0, 6).map(p => ({
+      mode: 'pronounce', word: p.word, tip: p.tip, q: `Say: "${p.word}" (${p.tip})`
+    }));
+  } else { // mixed
+    const s = shuffle(CONTENT[lang].slang).slice(0, 4);
+    const t = shuffle(CONTENT[lang].tenses).slice(0, 3);
+    const p = shuffle(CONTENT[lang].pronounce).slice(0, 2).map(x => ({mode:'pronounce', word:x.word, tip:x.tip, q:`Say: "${x.word}"`}));
+    questions = shuffle([...s.map(q=>({...q,mode:'mcq'})), ...t.map(q=>({...q,mode:'mcq'})), ...p]);
+  }
+  startQuiz(questions, 'practice');
+}
+function startQuiz(questions, type) {
+  quiz = { questions, index: 0, score: 0, type, answered: false };
+  show('quiz-screen');
+  showQuestion();
+}
+function showQuestion() {
+  const q = quiz.questions[quiz.index];
+  document.getElementById('quiz-progress').textContent = `${quiz.index+1} / ${quiz.questions.length}`;
+  document.getElementById('quiz-score').textContent = `Score: ${quiz.score}`;
+  document.getElementById('quiz-bar').style.width = ((quiz.index)/quiz.questions.length*100) + '%';
+  document.getElementById('question-text').textContent = q.q || q.word;
+  document.getElementById('feedback').textContent = '';
+  document.getElementById('next-btn').classList.add('hidden');
+  quiz.answered = false;
+
+  const opts = document.getElementById('options');
+  const pron = document.getElementById('pronounce-area');
+  opts.innerHTML = '';
+  pron.classList.add('hidden');
+
+  if (q.mode === 'pronounce') {
+    pron.classList.remove('hidden');
+    document.getElementById('pronounce-word').textContent = q.word;
+    document.getElementById('speak-feedback').textContent = '';
+    document.getElementById('type-fallback').value = '';
+  } else {
+    q.options.forEach((opt, i) => {
+      const btn = document.createElement('button');
+      btn.textContent = opt;
+      btn.onclick = () => selectOption(i);
+      opts.appendChild(btn);
+    });
+  }
+}
+function selectOption(i) {
+  if (quiz.answered) return;
+  quiz.answered = true;
+  const q = quiz.questions[quiz.index];
+  const buttons = document.querySelectorAll('#options button');
+  buttons.forEach((b, idx) => {
+    b.disabled = true;
+    if (idx === q.a) b.classList.add('correct');
+    else if (idx === i) b.classList.add('wrong');
+  });
+  const correct = i === q.a;
+  if (correct) {
+    quiz.score += 10;
+    addPoints(10, true);
+    document.getElementById('feedback').innerHTML = '✅ Correct! ' + (q.exp || '');
+  } else {
+    addPoints(0, false);
+    document.getElementById('feedback').innerHTML = '❌ ' + (q.exp || 'Correct was: ' + q.options[q.a]);
+  }
+  document.getElementById('quiz-score').textContent = `Score: ${quiz.score}`;
+  document.getElementById('next-btn').classList.remove('hidden');
+}
+function nextQuestion() {
+  quiz.index++;
+  if (quiz.index >= quiz.questions.length) finishQuiz();
+  else showQuestion();
+}
+function finishQuiz() {
+  document.getElementById('final-score').textContent = quiz.score;
+  const msg = quiz.type === 'practice' ? 'Great practice session!' : `Challenge finished! +${quiz.score} points`;
+  document.getElementById('results-msg').textContent = msg + ' Keep the streak going!';
+  show('results-screen');
+}
+function exitQuiz() { goDashboard(); }
+
+// Pronunciation
+let recognition = null;
+let audioUnlocked = false;
+
+function unlockAudio() {
+  if (audioUnlocked) return;
+  // Tiny silent unlock utterance required by some mobile browsers
+  const unlock = new SpeechSynthesisUtterance(' ');
+  unlock.volume = 0.01;
+  unlock.rate = 10;
+  speechSynthesis.speak(unlock);
+  audioUnlocked = true;
+}
+
+function listen() {
+  const q = quiz.questions[quiz.index];
+  if (!q || !q.word) return;
+  const feedback = document.getElementById('speak-feedback');
+  const lang = USERS[currentUser].lang === 'es' ? 'es-MX' : 'en-US';
+
+  unlockAudio();
+
+  const u = new SpeechSynthesisUtterance(q.word);
+  u.lang = lang;
+  u.rate = 0.85;
+  u.volume = 1;
+  u.pitch = 1;
+
+  // Try to pick a good voice if already loaded (do not wait)
+  const voices = speechSynthesis.getVoices();
+  const preferred = voices.find(v => v.lang === lang) ||
+                    voices.find(v => v.lang.startsWith(lang.slice(0, 2))) ||
+                    voices.find(v => lang.startsWith('es') && v.lang.startsWith('es')) ||
+                    voices.find(v => lang.startsWith('en') && v.lang.startsWith('en'));
+  if (preferred) u.voice = preferred;
+
+  // Force clear any previous speech
+  speechSynthesis.cancel();
+
+  u.onstart = () => { feedback.textContent = '🔊 Speaking…'; };
+  u.onend = () => { feedback.textContent = 'Done. Now try saying it!'; };
+  u.onerror = () => { feedback.textContent = 'Voice failed. Check volume / Silent switch, then tap Listen again.'; };
+
+  feedback.textContent = '🔊 Starting…';
+  speechSynthesis.speak(u);
+
+  // If still not speaking after a moment, try once more (iOS quirk)
+  setTimeout(() => {
+    if (!speechSynthesis.speaking && !speechSynthesis.pending) {
+      speechSynthesis.speak(u);
+    }
+  }, 300);
+}
+function speakNow() {
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRecognition) {
+    document.getElementById('speak-feedback').textContent = 'Mic not supported. Type the word below.';
+    return;
+  }
+  if (recognition) recognition.stop();
+  recognition = new SpeechRecognition();
+  recognition.lang = USERS[currentUser].lang === 'es' ? 'es-MX' : 'en-US';
+  recognition.interimResults = false;
+  recognition.maxAlternatives = 1;
+  recognition.onresult = (e) => {
+    const said = e.results[0][0].transcript.toLowerCase().replace(/[.,!?]/g,'');
+    checkPronounce(said);
+  };
+  recognition.onerror = () => {
+    document.getElementById('speak-feedback').textContent = 'Couldn’t hear you. Try again or type it.';
+  };
+  document.getElementById('speak-feedback').textContent = 'Listening… speak now';
+  recognition.start();
+}
+function checkPronounce(said) {
+  if (quiz.answered) return;
+  const q = quiz.questions[quiz.index];
+  const target = q.word.toLowerCase().replace(/[.,!?]/g,'');
+  const match = said.includes(target) || target.includes(said) || similarity(said, target) > 0.6;
+  quiz.answered = true;
+  if (match) {
+    quiz.score += 15;
+    addPoints(15, true);
+    document.getElementById('speak-feedback').innerHTML = '✅ Great pronunciation! +15';
+    document.getElementById('feedback').textContent = 'Nice!';
+  } else {
+    addPoints(0, false);
+    document.getElementById('speak-feedback').innerHTML = `❌ Heard: "${said}". Target: "${q.word}"`;
+  }
+  document.getElementById('quiz-score').textContent = `Score: ${quiz.score}`;
+  document.getElementById('next-btn').classList.remove('hidden');
+}
+function stillDontKnow() {
+  if (quiz.answered) return;
+  quiz.answered = true;
+  const q = quiz.questions[quiz.index];
+  addPoints(0, false);
+  document.getElementById('speak-feedback').innerHTML = `The word is: <strong>${q.word}</strong><br>${q.tip || ''}`;
+  document.getElementById('feedback').textContent = 'No points — keep practicing!';
+  document.getElementById('quiz-score').textContent = `Score: ${quiz.score}`;
+  document.getElementById('next-btn').classList.remove('hidden');
+  // Optionally speak it one more time
+  listen();
+}
+function checkTyped() {
+  const val = document.getElementById('type-fallback').value;
+  if (val) checkPronounce(val.toLowerCase());
+}
+function similarity(a, b) {
+  if (!a || !b) return 0;
+  a = a.toLowerCase(); b = b.toLowerCase();
+  if (a === b) return 1;
+  const longer = a.length > b.length ? a : b;
+  const shorter = a.length > b.length ? b : a;
+  if (longer.length === 0) return 1;
+  return (longer.length - editDistance(longer, shorter)) / longer.length;
+}
+function editDistance(a, b) {
+  const matrix = [];
+  for (let i = 0; i <= b.length; i++) matrix[i] = [i];
+  for (let j = 0; j <= a.length; j++) matrix[0][j] = j;
+  for (let i = 1; i <= b.length; i++) {
+    for (let j = 1; j <= a.length; j++) {
+      if (b.charAt(i-1) === a.charAt(j-1)) matrix[i][j] = matrix[i-1][j-1];
+      else matrix[i][j] = Math.min(matrix[i-1][j-1]+1, matrix[i][j-1]+1, matrix[i-1][j]+1);
+    }
+  }
+  return matrix[b.length][a.length];
+}
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+// Init
+loadData();
+</script>
+</body>
+</html>
