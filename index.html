@@ -446,6 +446,8 @@ function startPractice(mode) {
 }
 function startQuiz(questions, type) {
   quiz = { questions, index: 0, score: 0, type, answered: false };
+  const sel = document.getElementById('voice-select');
+  if (sel) sel._populated = false;
   show('quiz-screen');
   showQuestion();
 }
@@ -541,6 +543,8 @@ function unlockAudio() {
 function populateVoiceSelect() {
   const sel = document.getElementById('voice-select');
   if (!sel) return;
+  // Only populate once per quiz so user selection sticks
+  if (sel._populated) return;
   const lang = USERS[currentUser]?.lang === 'es' ? 'es' : 'en';
   const voices = availableVoices.filter(v => v.lang.toLowerCase().startsWith(lang));
   sel.innerHTML = '';
@@ -552,14 +556,13 @@ function populateVoiceSelect() {
     const opt = document.createElement('option');
     opt.value = i;
     opt.textContent = v.name + (v.lang ? ' (' + v.lang + ')' : '');
-    // Prefer Iris for English, Paulina for Spanish
     if ((lang === 'en' && /iris/i.test(v.name)) || (lang === 'es' && /paulina/i.test(v.name))) {
       opt.selected = true;
     }
     sel.appendChild(opt);
   });
-  // Store voices on the select for later lookup
   sel._voices = voices;
+  sel._populated = true;
 }
 
 function listen() {
@@ -576,7 +579,7 @@ function listen() {
 
   const sel = document.getElementById('voice-select');
   let preferred = null;
-  if (sel && sel._voices && sel.selectedIndex >= 0) {
+  if (sel && sel._voices && sel.selectedIndex >= 0 && sel.selectedIndex < sel._voices.length) {
     preferred = sel._voices[sel.selectedIndex];
   }
   if (!preferred) {
@@ -604,13 +607,6 @@ function listen() {
   const label = preferred ? preferred.name : 'default';
   feedback.textContent = `🔊 Starting… (${label})`;
   speakWith(preferred, label);
-
-  setTimeout(() => {
-    if (!speechSynthesis.speaking && !speechSynthesis.pending) {
-      feedback.textContent = '🔊 Retrying with system default…';
-      speakWith(null, 'system default');
-    }
-  }, 600);
 }
 function speakNow() {
   const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
