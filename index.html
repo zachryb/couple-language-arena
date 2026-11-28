@@ -547,9 +547,17 @@ function listen() {
 
   if (!availableVoices.length) availableVoices = speechSynthesis.getVoices();
 
-  // First try with preferred voice
-  const preferred = availableVoices.find(v => v.lang === lang) ||
-                    availableVoices.find(v => v.lang.startsWith(lang.slice(0, 2)));
+  // Prefer Iris for English, Paulina for Spanish
+  let preferred = null;
+  if (lang.startsWith('en')) {
+    preferred = availableVoices.find(v => /iris/i.test(v.name) && v.lang.startsWith('en')) ||
+                availableVoices.find(v => v.lang === lang) ||
+                availableVoices.find(v => v.lang.startsWith('en'));
+  } else {
+    preferred = availableVoices.find(v => /paulina/i.test(v.name) && v.lang.startsWith('es')) ||
+                availableVoices.find(v => v.lang === lang) ||
+                availableVoices.find(v => v.lang.startsWith('es'));
+  }
 
   const speakWith = (voice, label) => {
     const u = new SpeechSynthesisUtterance(q.word);
