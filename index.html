@@ -130,6 +130,7 @@ input[type=text] { width: 100%; padding: 12px; border-radius: 10px; border: none
     <div id="pronounce-area" class="hidden">
       <div class="pronounce" id="pronounce-word"></div>
       <select id="voice-select" style="width:100%; padding:10px; border-radius:10px; background:#334155; color:white; margin:6px 0; font-size:16px;"></select>
+      <button onclick="refreshVoices()" style="background:#475569; margin-top:4px;">🔄 Refresh Voices</button>
       <button onclick="listen()">🔊 Listen</button>
       <button onclick="speakNow()">🎤 Speak Now</button>
       <button onclick="stillDontKnow()" style="background:#64748b;">🤷 I still don't know</button>
@@ -540,23 +541,31 @@ function unlockAudio() {
   audioUnlocked = true;
 }
 
+function refreshVoices() {
+  availableVoices = speechSynthesis.getVoices();
+  const sel = document.getElementById('voice-select');
+  if (sel) sel._populated = false;
+  populateVoiceSelect();
+  const feedback = document.getElementById('speak-feedback');
+  if (feedback) feedback.textContent = 'Voices refreshed (' + availableVoices.length + ' total)';
+}
+
 function populateVoiceSelect() {
   const sel = document.getElementById('voice-select');
   if (!sel) return;
-  // Only populate once per quiz so user selection sticks
   if (sel._populated) return;
-  const lang = USERS[currentUser]?.lang === 'es' ? 'es' : 'en';
-  const voices = availableVoices.filter(v => v.lang.toLowerCase().startsWith(lang));
+  // Show ALL voices so Iris can be found even if language tag differs
+  const voices = availableVoices.slice();
   sel.innerHTML = '';
   if (!voices.length) {
-    sel.innerHTML = '<option value="">No voices loaded yet</option>';
+    sel.innerHTML = '<option value="">No voices loaded — tap Refresh</option>';
     return;
   }
   voices.forEach((v, i) => {
     const opt = document.createElement('option');
     opt.value = i;
     opt.textContent = v.name + (v.lang ? ' (' + v.lang + ')' : '');
-    if ((lang === 'en' && /iris/i.test(v.name)) || (lang === 'es' && /paulina/i.test(v.name))) {
+    if (/iris/i.test(v.name) || /paulina/i.test(v.name)) {
       opt.selected = true;
     }
     sel.appendChild(opt);
