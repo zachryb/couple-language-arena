@@ -129,6 +129,7 @@ input[type=text] { width: 100%; padding: 12px; border-radius: 10px; border: none
     <div id="options" class="options"></div>
     <div id="pronounce-area" class="hidden">
       <div class="pronounce" id="pronounce-word"></div>
+      <select id="voice-select" style="width:100%; padding:10px; border-radius:10px; background:#334155; color:white; margin:6px 0; font-size:16px;"></select>
       <button onclick="listen()">🔊 Listen</button>
       <button onclick="speakNow()">🎤 Speak Now</button>
       <button onclick="stillDontKnow()" style="background:#64748b;">🤷 I still don't know</button>
@@ -468,6 +469,7 @@ function showQuestion() {
     document.getElementById('pronounce-word').textContent = q.word;
     document.getElementById('speak-feedback').textContent = '';
     document.getElementById('type-fallback').value = '';
+    populateVoiceSelect();
   } else {
     q.options.forEach((opt, i) => {
       const btn = document.createElement('button');
@@ -536,6 +538,30 @@ function unlockAudio() {
   audioUnlocked = true;
 }
 
+function populateVoiceSelect() {
+  const sel = document.getElementById('voice-select');
+  if (!sel) return;
+  const lang = USERS[currentUser]?.lang === 'es' ? 'es' : 'en';
+  const voices = availableVoices.filter(v => v.lang.toLowerCase().startsWith(lang));
+  sel.innerHTML = '';
+  if (!voices.length) {
+    sel.innerHTML = '<option value="">No voices loaded yet</option>';
+    return;
+  }
+  voices.forEach((v, i) => {
+    const opt = document.createElement('option');
+    opt.value = i;
+    opt.textContent = v.name + (v.lang ? ' (' + v.lang + ')' : '');
+    // Prefer Iris for English, Paulina for Spanish
+    if ((lang === 'en' && /iris/i.test(v.name)) || (lang === 'es' && /paulina/i.test(v.name))) {
+      opt.selected = true;
+    }
+    sel.appendChild(opt);
+  });
+  // Store voices on the select for later lookup
+  sel._voices = voices;
+}
+
 function listen() {
   const q = quiz.questions[quiz.index];
   if (!q || !q.word) return;
@@ -543,26 +569,20 @@ function listen() {
   const lang = USERS[currentUser].lang === 'es' ? 'es-MX' : 'en-US';
 
   unlockAudio();
-  speechSynthesis.resume(); // iOS often needs this
+  speechSynthesis.resume();
 
   if (!availableVoices.length) availableVoices = speechSynthesis.getVoices();
+  populateVoiceSelect();
 
-  // Prefer Iris for English, Paulina for Spanish
+  const sel = document.getElementById('voice-select');
   let preferred = null;
-  if (lang.startsWith('en')) {
+  if (sel && sel._voices && sel.selectedIndex >= 0) {
+    preferred = sel._voices[sel.selectedIndex];
+  }
+  if (!preferred) {
     preferred = availableVoices.find(v => /iris/i.test(v.name) && /en/i.test(v.lang)) ||
-                availableVoices.find(v => /iris/i.test(v.name));
-    if (!preferred) {
-      // Fallback and show available English voices for debugging
-      const enVoices = availableVoices.filter(v => /en/i.test(v.lang)).map(v => v.name).slice(0, 6).join(', ');
-      feedback.textContent = 'Iris not found. English voices: ' + (enVoices || 'none');
-      preferred = availableVoices.find(v => v.lang === lang) || availableVoices.find(v => v.lang.startsWith('en'));
-    }
-  } else {
-    preferred = availableVoices.find(v => /paulina/i.test(v.name) && /es/i.test(v.lang)) ||
-                availableVoices.find(v => /paulina/i.test(v.name)) ||
-                availableVoices.find(v => v.lang === lang) ||
-                availableVoices.find(v => v.lang.startsWith('es'));
+                availableVoices.find(v => /paulina/i.test(v.name) && /es/i.test(v.lang)) ||
+                availableVoices.find(v => v.lang === lang);
   }
 
   const speakWith = (voice, label) => {
@@ -585,7 +605,6 @@ function listen() {
   feedback.textContent = `🔊 Starting… (${label})`;
   speakWith(preferred, label);
 
-  // Fallback: if still silent after a moment, try system default with no voice set
   setTimeout(() => {
     if (!speechSynthesis.speaking && !speechSynthesis.pending) {
       feedback.textContent = '🔊 Retrying with system default…';
